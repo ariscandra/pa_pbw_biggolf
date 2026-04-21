@@ -116,8 +116,6 @@ big-golf/
 
 ## Cuplikan Antarmuka Situs
 
-Seluruh cuplikan berikut menggunakan path placeholder pada folder `documentation/readme-screenshots/`. Penamaan file diselaraskan dengan inventori agar konsistensi dokumentasi tetap terjaga.
-
 <h3 id="cuplikan-01">1. Beranda</h3>
 
 <div align="center">
