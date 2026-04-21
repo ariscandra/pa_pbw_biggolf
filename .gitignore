@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+!.env.contoh
+/.idea/
+/.vscode/
+/vendor/
+/node_modules/
+/coverage/
+/tmp/
+/cache/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.DS_Store
+Thumbs.db
