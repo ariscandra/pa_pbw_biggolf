@@ -8,6 +8,8 @@ $judul_jendela = htmlspecialchars(
 $route_aktif = $data["route_aktif"] ?? null;
 $di_beranda = ($route_aktif ?? "") === "beranda";
 $di_galeri = ($route_aktif ?? "") === "galeri";
+$tampilkan_navbar = ($data["tampilkan_navbar"] ?? true) !== false;
+$tampilkan_footer = ($data["tampilkan_footer"] ?? true) !== false;
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -39,16 +41,22 @@ $di_galeri = ($route_aktif ?? "") === "galeri";
     ($di_beranda ? " tema-big-golf--beranda" : "") .
     ($di_galeri ? " tema-big-golf--galeri" : "")
 ?>">
+<?php if ($tampilkan_navbar): ?>
 <?php require BASE_PATH . "/views/partials/navbar.php"; ?>
+<?php endif; ?>
 <?php require BASE_PATH . "/views/partials/flash.php"; ?>
 
 <main id="konten-utama" class="flex-grow-1<?= $di_beranda
     ? ""
-    : " konten-utama--padding-navbar" ?>">
+    : (!$tampilkan_navbar
+        ? ""
+        : " konten-utama--padding-navbar") ?>">
 <?php require $isi_halaman; ?>
 </main>
 
+<?php if ($tampilkan_footer): ?>
 <?php require BASE_PATH . "/views/partials/footer.php"; ?>
+<?php endif; ?>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/vue@3.4.21/dist/vue.global.js"></script>
@@ -97,10 +105,33 @@ $di_galeri = ($route_aktif ?? "") === "galeri";
     var sinkron = function () {
       nav.classList.toggle('is-scrolled', window.scrollY > 48);
     };
+    var sinkronLokasiKontak = function () {
+      if (window.location.pathname !== '/lokasi-kontak') {
+        return;
+      }
+      var hash = window.location.hash || '';
+      var aktif = hash === '#blok-kontak' ? 'kontak' : 'lokasi';
+      var tautanLokasiKontak = nav.querySelectorAll('[data-nav-section="lokasi"], [data-nav-section="kontak"]');
+      tautanLokasiKontak.forEach(function (tautan) {
+        var tipe = tautan.getAttribute('data-nav-section');
+        var isAktif = tipe === aktif;
+        tautan.classList.toggle('aktif', isAktif);
+        if (isAktif) {
+          tautan.setAttribute('aria-current', 'page');
+          return;
+        }
+        tautan.removeAttribute('aria-current');
+      });
+    };
     window.addEventListener('scroll', sinkron, { passive: true });
     window.addEventListener('pageshow', sinkron);
+    window.addEventListener('hashchange', sinkronLokasiKontak);
     sinkron();
-    requestAnimationFrame(sinkron);
+    sinkronLokasiKontak();
+    requestAnimationFrame(function () {
+      sinkron();
+      sinkronLokasiKontak();
+    });
   }
   if (typeof Vue !== 'undefined') {
     var el = document.getElementById('footer-tahun-vue');
@@ -115,4 +146,3 @@ $di_galeri = ($route_aktif ?? "") === "galeri";
 </script>
 </body>
 </html>
-

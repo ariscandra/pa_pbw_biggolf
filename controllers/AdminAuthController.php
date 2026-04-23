@@ -23,6 +23,8 @@ final class AdminAuthController
             [
                 "judul_jendela" => "Login Admin | Big Golf",
                 "route_aktif" => null,
+                "tampilkan_navbar" => false,
+                "tampilkan_footer" => false,
                 "admin_login_csrf" => $token,
             ],
             BASE_PATH . "/views/admin/login.php",
@@ -140,6 +142,8 @@ final class AdminAuthController
             [
                 "judul_jendela" => "Dashboard Admin | Big Golf",
                 "route_aktif" => null,
+                "tampilkan_navbar" => false,
+                "tampilkan_footer" => false,
                 "admin_username" => $nama,
                 "admin_moderasi_csrf" => $tokenModerasi,
                 "admin_logout_csrf" => $this->token_csrf_logout(),

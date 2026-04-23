@@ -57,13 +57,13 @@ $di_beranda = ($route_aktif ?? "") === "beranda";
 
         <a class="navbar-tema__tautan navbar-tema__intro-item navbar-tema__intro-item--3<?= $kelas_aktif(
             "lokasi",
-        ) ?>" href="/lokasi-kontak#blok-lokasi"<?= $aria_halaman(
+        ) ?>" href="/lokasi-kontak#blok-lokasi" data-nav-section="lokasi"<?= $aria_halaman(
     "lokasi",
 ) ?>>Lokasi</a>
 
         <a class="navbar-tema__tautan navbar-tema__intro-item navbar-tema__intro-item--4<?= $kelas_aktif(
             "kontak",
-        ) ?>" href="/lokasi-kontak#blok-kontak"<?= $aria_halaman(
+        ) ?>" href="/lokasi-kontak#blok-kontak" data-nav-section="kontak"<?= $aria_halaman(
     "kontak",
 ) ?>>Kontak</a>
 
@@ -143,7 +143,7 @@ $di_beranda = ($route_aktif ?? "") === "beranda";
 
                         <a class="dropdown-item navbar-tema__panel-item<?= $kelas_aktif(
                             "lokasi",
-                        ) ?>" href="/lokasi-kontak#blok-lokasi"<?= ($route_aktif ??
+                        ) ?>" href="/lokasi-kontak#blok-lokasi" data-nav-section="lokasi"<?= ($route_aktif ??
     "") ===
 "lokasi"
     ? $aria_halaman("lokasi")
@@ -155,7 +155,7 @@ $di_beranda = ($route_aktif ?? "") === "beranda";
 
                         <a class="dropdown-item navbar-tema__panel-item<?= $kelas_aktif(
                             "kontak",
-                        ) ?>" href="/lokasi-kontak#blok-kontak"<?= ($route_aktif ??
+                        ) ?>" href="/lokasi-kontak#blok-kontak" data-nav-section="kontak"<?= ($route_aktif ??
     "") ===
 "kontak"
     ? $aria_halaman("kontak")
