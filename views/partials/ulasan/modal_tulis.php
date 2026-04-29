@@ -20,6 +20,30 @@ $ulasanKirimCsrf =
     isset($ulasanKirimCsrf) && is_string($ulasanKirimCsrf)
         ? $ulasanKirimCsrf
         : "";
+$ulasanFormErrorState =
+    isset($ulasanFormErrorState) && is_array($ulasanFormErrorState)
+        ? $ulasanFormErrorState
+        : [];
+$ulasanFormInputLamaState =
+    isset($ulasanFormInputLamaState) && is_array($ulasanFormInputLamaState)
+        ? $ulasanFormInputLamaState
+        : [];
+$ulasanAutoOpenModal = isset($ulasanAutoOpenModal) && $ulasanAutoOpenModal === true;
+$nilaiNamaPengulas = is_string($ulasanFormInputLamaState["nama_pengulas"] ?? null)
+    ? $ulasanFormInputLamaState["nama_pengulas"]
+    : "";
+$nilaiIsiUlasan = is_string($ulasanFormInputLamaState["isi_ulasan"] ?? null)
+    ? $ulasanFormInputLamaState["isi_ulasan"]
+    : "";
+$errorNama = is_string($ulasanFormErrorState["nama_pengulas"] ?? null)
+    ? $ulasanFormErrorState["nama_pengulas"]
+    : "";
+$errorIsi = is_string($ulasanFormErrorState["isi_ulasan"] ?? null)
+    ? $ulasanFormErrorState["isi_ulasan"]
+    : "";
+$errorUmum = is_string($ulasanFormErrorState["form_umum"] ?? null)
+    ? $ulasanFormErrorState["form_umum"]
+    : "";
 ?>
 <div class="modal fade ulasan-modal-tema" id="<?= htmlspecialchars(
     $ulasanModalId,
@@ -29,7 +53,9 @@ $ulasanKirimCsrf =
     $ulasanModalTitleId,
     ENT_QUOTES,
     "UTF-8",
-) ?>" aria-hidden="true">
+) ?>" aria-hidden="true" data-ulasan-modal-auto-open="<?= $ulasanAutoOpenModal
+    ? "true"
+    : "false" ?>">
   <div class="modal-dialog modal-dialog-centered ulasan-modal-tema__dialog">
     <div class="modal-content">
       <div class="modal-header">
@@ -55,17 +81,36 @@ $ulasanKirimCsrf =
               ENT_QUOTES,
               "UTF-8",
           ) ?>" data-ulasan-modal-redirect-input>
+          <?php if ($errorUmum !== ""): ?>
+            <div class="alert alert-danger py-2 px-3 mb-3" role="alert">
+              <?= htmlspecialchars($errorUmum, ENT_QUOTES, "UTF-8") ?>
+            </div>
+          <?php endif; ?>
           <div class="mb-3">
             <label for="<?= htmlspecialchars(
                 $ulasanModalId,
                 ENT_QUOTES,
                 "UTF-8",
             ) ?>-nama" class="form-label fw-semibold">Nama</label>
-            <input type="text" class="form-control" id="<?= htmlspecialchars(
+            <input type="text" class="form-control<?= $errorNama !== ""
+                ? " is-invalid"
+                : "" ?>" id="<?= htmlspecialchars(
                 $ulasanModalId,
                 ENT_QUOTES,
                 "UTF-8",
-            ) ?>-nama" name="nama_pengulas" maxlength="120" autocomplete="name" required>
+            ) ?>-nama" name="nama_pengulas" minlength="2" maxlength="120" autocomplete="name" required value="<?= htmlspecialchars(
+    $nilaiNamaPengulas,
+    ENT_QUOTES,
+    "UTF-8",
+) ?>">
+            <div class="form-text">Isi nama 2-120 karakter, tanpa emoji.</div>
+            <?php if ($errorNama !== ""): ?>
+              <div class="invalid-feedback d-block"><?= htmlspecialchars(
+                  $errorNama,
+                  ENT_QUOTES,
+                  "UTF-8",
+              ) ?></div>
+            <?php endif; ?>
           </div>
           <fieldset class="mb-3">
             <legend class="form-label fw-semibold mb-2">Rating per Aspek</legend>
@@ -80,7 +125,15 @@ $ulasanKirimCsrf =
                   ]
                   as $name => $label
               ): ?>
-                <div class="ulasan-modal-tema__aspek-item">
+                <?php
+                $ratingValue = (string) ($ulasanFormInputLamaState[$name] ?? "");
+                $ratingError = is_string($ulasanFormErrorState[$name] ?? null)
+                    ? $ulasanFormErrorState[$name]
+                    : "";
+                ?>
+                <div class="ulasan-modal-tema__aspek-item<?= $ratingError !== ""
+                    ? " is-invalid-rating"
+                    : "" ?>">
                   <div class="ulasan-modal-tema__aspek-main">
                     <label class="ulasan-modal-tema__aspek-label mb-0"><?= htmlspecialchars(
                         $label,
@@ -112,16 +165,24 @@ $ulasanKirimCsrf =
                       ENT_QUOTES,
                       "UTF-8",
                   ) ?>">Belum dipilih</p>
-                  <p class="ulasan-modal-tema__error mb-0" data-bintang-error hidden>Pilih rating <?= htmlspecialchars(
-                      $label,
-                      ENT_QUOTES,
-                      "UTF-8",
-                  ) ?> sebelum kirim ulasan.</p>
+                  <p class="ulasan-modal-tema__error mb-0" data-bintang-error<?= $ratingError !== ""
+                      ? ""
+                      : " hidden" ?>><?= htmlspecialchars(
+    $ratingError !== ""
+        ? $ratingError
+        : "Pilih rating " . $label . " sebelum kirim ulasan.",
+    ENT_QUOTES,
+    "UTF-8",
+) ?></p>
                   <input type="hidden" name="<?= htmlspecialchars(
                       $name,
                       ENT_QUOTES,
                       "UTF-8",
-                  ) ?>" value="">
+                  ) ?>" value="<?= htmlspecialchars(
+    $ratingValue,
+    ENT_QUOTES,
+    "UTF-8",
+) ?>">
                 </div>
               <?php endforeach; ?>
             </div>
@@ -132,11 +193,25 @@ $ulasanKirimCsrf =
                 ENT_QUOTES,
                 "UTF-8",
             ) ?>-isi" class="form-label fw-semibold">Isi Ulasan</label>
-            <textarea class="form-control" id="<?= htmlspecialchars(
+            <textarea class="form-control<?= $errorIsi !== ""
+                ? " is-invalid"
+                : "" ?>" id="<?= htmlspecialchars(
                 $ulasanModalId,
                 ENT_QUOTES,
                 "UTF-8",
-            ) ?>-isi" name="isi_ulasan" rows="4" maxlength="2000" required></textarea>
+            ) ?>-isi" name="isi_ulasan" rows="4" minlength="20" maxlength="1000" required><?= htmlspecialchars(
+    $nilaiIsiUlasan,
+    ENT_QUOTES,
+    "UTF-8",
+) ?></textarea>
+            <div class="form-text">Isi ulasan 20-1000 karakter agar mudah ditinjau admin.</div>
+            <?php if ($errorIsi !== ""): ?>
+              <div class="invalid-feedback d-block"><?= htmlspecialchars(
+                  $errorIsi,
+                  ENT_QUOTES,
+                  "UTF-8",
+              ) ?></div>
+            <?php endif; ?>
           </div>
         </div>
         <div class="modal-footer ulasan-modal-tema__footer">

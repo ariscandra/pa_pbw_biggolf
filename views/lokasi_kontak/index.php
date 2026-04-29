@@ -92,7 +92,7 @@ $urlMaps = defined("BIG_GOLF_URL_MAPS")
                 <p class="text-secondary small mb-3">
                     Nomor tujuan: <strong>+62 821-2200-0928</strong>
                 </p>
-                <form method="post" action="/aksi_kirim_kontak.php" target="_blank" novalidate>
+                <form method="post" action="/aksi_kirim_kontak.php" novalidate>
                     <input type="hidden" name="_csrf" value="<?= htmlspecialchars(
                         $tokenCsrf,
                         ENT_QUOTES,
@@ -112,8 +112,10 @@ $urlMaps = defined("BIG_GOLF_URL_MAPS")
                                 ENT_QUOTES,
                                 "UTF-8",
                             ) ?>"
+                            maxlength="120"
                             required
                         >
+                        <div class="form-text">Nama 2-120 karakter, tanpa emoji.</div>
                         <?php if (isset($errorForm["nama"])): ?>
                             <div class="invalid-feedback"><?= htmlspecialchars(
                                 (string) $errorForm["nama"],
@@ -136,8 +138,10 @@ $urlMaps = defined("BIG_GOLF_URL_MAPS")
                                 ENT_QUOTES,
                                 "UTF-8",
                             ) ?>"
+                            maxlength="120"
                             required
                         >
+                        <div class="form-text">Gunakan email aktif atau nomor telepon 8-16 digit.</div>
                         <?php if (isset($errorForm["kontak"])): ?>
                             <div class="invalid-feedback"><?= htmlspecialchars(
                                 (string) $errorForm["kontak"],
@@ -148,7 +152,11 @@ $urlMaps = defined("BIG_GOLF_URL_MAPS")
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="kontak-preferensi">Preferensi Waktu Kunjungan</label>
-                        <select class="form-select" id="kontak-preferensi" name="preferensi_kunjungan">
+                        <select class="form-select<?= isset(
+                            $errorForm["preferensi_kunjungan"],
+                        )
+                            ? " is-invalid"
+                            : "" ?>" id="kontak-preferensi" name="preferensi_kunjungan">
                             <?php
                             $opsiPreferensi = [
                                 "" => "Pilih waktu (opsional)",
@@ -174,6 +182,13 @@ $urlMaps = defined("BIG_GOLF_URL_MAPS")
                             <?php endforeach;
                             ?>
                         </select>
+                        <?php if (isset($errorForm["preferensi_kunjungan"])): ?>
+                            <div class="invalid-feedback"><?= htmlspecialchars(
+                                (string) $errorForm["preferensi_kunjungan"],
+                                ENT_QUOTES,
+                                "UTF-8",
+                            ) ?></div>
+                        <?php endif; ?>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="kontak-pesan">Pesan <span aria-hidden="true">*</span></label>
@@ -184,12 +199,15 @@ $urlMaps = defined("BIG_GOLF_URL_MAPS")
                             id="kontak-pesan"
                             name="pesan"
                             rows="5"
+                            minlength="10"
+                            maxlength="1000"
                             required
                         ><?= htmlspecialchars(
                             $nilaiPesan,
                             ENT_QUOTES,
                             "UTF-8",
                         ) ?></textarea>
+                        <div class="form-text">Pesan 10-1000 karakter. Hindari karakter khusus seperti &lt; atau &gt;.</div>
                         <?php if (isset($errorForm["pesan"])): ?>
                             <div class="invalid-feedback"><?= htmlspecialchars(
                                 (string) $errorForm["pesan"],

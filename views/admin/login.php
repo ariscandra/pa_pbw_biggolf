@@ -27,7 +27,9 @@ $csrf = is_string($data["admin_login_csrf"] ?? null)
                                     name="username"
                                     class="form-control"
                                     autocomplete="username"
+                                    minlength="3"
                                     maxlength="64"
+                                    pattern="[A-Za-z0-9._-]{3,64}"
                                     required
                                 >
                             </div>
@@ -40,8 +42,10 @@ $csrf = is_string($data["admin_login_csrf"] ?? null)
                                     name="password"
                                     class="form-control"
                                     autocomplete="current-password"
+                                    maxlength="255"
                                     required
                                 >
+                                <div class="form-text">Masukkan password admin sesuai kredensial yang berlaku.</div>
                             </div>
 
                             <button type="submit" class="btn btn-success w-100">Masuk</button>

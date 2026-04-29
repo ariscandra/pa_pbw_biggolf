@@ -274,6 +274,14 @@ $ulasanModalId = "modalTulisUlasanShared";
 $ulasanModalTitleId = "judul-modal-tulis-ulasan-shared";
 $ulasanModalRedirect = "/#beranda-ulasan";
 $ulasanKirimCsrf = $ulasan_csrf;
+$ulasanFormErrorState = is_array($data["ulasan_form_error"] ?? null)
+    ? $data["ulasan_form_error"]
+    : [];
+$ulasanFormInputLamaState = is_array($data["ulasan_form_input_lama"] ?? null)
+    ? $data["ulasan_form_input_lama"]
+    : [];
+$ulasanAutoOpenModal =
+    $ulasanFormErrorState !== [] || $ulasanFormInputLamaState !== [];
 require BASE_PATH . "/views/partials/ulasan/modal_tulis.php";
 ?>
 

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once BASE_PATH . "/lib/InputValidator.php";
 final class UlasanModel
 {
     private const TAG_DIIZINKAN = [
@@ -250,6 +251,7 @@ final class UlasanModel
             (string) ($data["nama_pengulas"] ?? "Penguji 4B"),
             120,
             "nama_pengulas",
+            false,
         );
         $avatar_url = $this->normalisasi_avatar_url(
             $data["avatar_url"] ?? null,
@@ -791,14 +793,23 @@ final class UlasanModel
         string $nilai,
         int $maks,
         string $field,
+        bool $emojiDiizinkan = true,
     ): string {
-        $nilai_bersih = trim($nilai);
+        $nilai_bersih = InputValidator::normalizeText($nilai);
         if ($nilai_bersih === "") {
             throw new InvalidArgumentException($field . " wajib diisi.");
         }
-        if (strlen($nilai_bersih) > $maks) {
+        if (InputValidator::length($nilai_bersih) > $maks) {
             throw new InvalidArgumentException(
                 $field . " melebihi batas panjang.",
+            );
+        }
+        if (
+            !$emojiDiizinkan &&
+            InputValidator::containsEmoji($nilai_bersih)
+        ) {
+            throw new InvalidArgumentException(
+                $field . " tidak boleh mengandung emoji.",
             );
         }
         return $nilai_bersih;

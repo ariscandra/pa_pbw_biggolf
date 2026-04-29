@@ -1,7 +1,15 @@
 <?php
 declare(strict_types=1);
+require_once BASE_PATH . "/lib/InputValidator.php";
 final class LokasiKontakController
 {
+    private const PANJANG_MAKS_NAMA = 120;
+    private const PANJANG_MIN_NAMA = 2;
+    private const PANJANG_MAKS_KONTAK = 120;
+    private const PANJANG_MIN_KONTAK = 8;
+    private const PANJANG_MAKS_PESAN = 1000;
+    private const PANJANG_MIN_PESAN = 10;
+    private const OPSI_PREFERENSI = ["", "Pagi", "Siang", "Sore", "Malam"];
     private static function tokenCsrfKontak(): string
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -119,6 +127,8 @@ final class LokasiKontakController
             !is_string($tokenSesi) ||
             !is_string($tokenKirim) ||
             $tokenSesi === "" ||
+            !InputValidator::isHexToken($tokenSesi) ||
+            !InputValidator::isHexToken($tokenKirim) ||
             !hash_equals($tokenSesi, $tokenKirim)
         ) {
             $_SESSION["flash_pesan"] =
@@ -136,12 +146,53 @@ final class LokasiKontakController
         $error = [];
         if ($nama === "") {
             $error["nama"] = "Nama wajib diisi.";
+        } elseif (
+            InputValidator::length($nama) < self::PANJANG_MIN_NAMA
+        ) {
+            $error["nama"] = "Nama minimal 2 karakter.";
+        } elseif (
+            InputValidator::length($nama) > self::PANJANG_MAKS_NAMA
+        ) {
+            $error["nama"] = "Nama maksimal 120 karakter.";
+        } elseif (InputValidator::containsEmoji($nama)) {
+            $error["nama"] = "Nama tidak boleh mengandung emoji.";
+        } elseif (preg_match('/[<>]/', $nama) === 1) {
+            $error["nama"] = "Nama mengandung karakter yang tidak diizinkan.";
         }
         if ($kontak === "") {
             $error["kontak"] = "Email atau telepon wajib diisi.";
+        } elseif (
+            InputValidator::length($kontak) < self::PANJANG_MIN_KONTAK
+        ) {
+            $error["kontak"] = "Kontak minimal 8 karakter.";
+        } elseif (
+            InputValidator::length($kontak) > self::PANJANG_MAKS_KONTAK
+        ) {
+            $error["kontak"] = "Kontak maksimal 120 karakter.";
+        } elseif (InputValidator::containsEmoji($kontak)) {
+            $error["kontak"] = "Kontak tidak boleh mengandung emoji.";
+        } elseif (preg_match('/[<>]/', $kontak) === 1) {
+            $error["kontak"] = "Kontak mengandung karakter yang tidak diizinkan.";
+        } elseif (!InputValidator::isEmailOrPhone($kontak)) {
+            $error["kontak"] = "Kontak harus berupa email atau nomor telepon yang valid.";
+        }
+        if (
+            !in_array($preferensi, self::OPSI_PREFERENSI, true)
+        ) {
+            $error["preferensi_kunjungan"] = "Preferensi kunjungan tidak valid.";
         }
         if ($pesan === "") {
             $error["pesan"] = "Pesan wajib diisi.";
+        } elseif (
+            InputValidator::length($pesan) < self::PANJANG_MIN_PESAN
+        ) {
+            $error["pesan"] = "Pesan minimal 10 karakter.";
+        } elseif (
+            InputValidator::length($pesan) > self::PANJANG_MAKS_PESAN
+        ) {
+            $error["pesan"] = "Pesan maksimal 1000 karakter.";
+        } elseif (preg_match('/[<>]/', $pesan) === 1) {
+            $error["pesan"] = "Pesan mengandung karakter yang tidak diizinkan.";
         }
         if ($error !== []) {
             $_SESSION["lokasi_kontak_error"] = $error;

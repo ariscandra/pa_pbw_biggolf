@@ -132,6 +132,52 @@ final class BerandaController
         $idx = (int) $dt->format("n");
         return ($bulan[$idx] ?? "Baru") . " " . $dt->format("Y");
     }
+
+    private static function ambilErrorFormUlasanDariSesi(): array
+    {
+        $error = $_SESSION["ulasan_form_error"] ?? [];
+        unset($_SESSION["ulasan_form_error"]);
+        if (!is_array($error)) {
+            return [];
+        }
+        $hasil = [];
+        foreach ($error as $kunci => $pesan) {
+            if (!is_string($kunci) || !is_string($pesan)) {
+                continue;
+            }
+            $hasil[$kunci] = $pesan;
+        }
+        return $hasil;
+    }
+
+    private static function ambilInputLamaUlasanDariSesi(): array
+    {
+        $input = $_SESSION["ulasan_form_input_lama"] ?? [];
+        unset($_SESSION["ulasan_form_input_lama"]);
+        if (!is_array($input)) {
+            return [];
+        }
+        $hasil = [];
+        $allowed = [
+            "nama_pengulas",
+            "isi_ulasan",
+            "rating_kebersihan",
+            "rating_kenyamanan_bay",
+            "rating_kualitas_caddy",
+            "rating_harga",
+        ];
+        foreach ($allowed as $kunci) {
+            $nilai = $input[$kunci] ?? null;
+            if (is_string($nilai)) {
+                $hasil[$kunci] = $nilai;
+                continue;
+            }
+            if (is_int($nilai) && $nilai >= 1 && $nilai <= 5) {
+                $hasil[$kunci] = (string) $nilai;
+            }
+        }
+        return $hasil;
+    }
     public function tampil(): void
     {
         $cuplikanUlasan = [];
@@ -154,6 +200,8 @@ final class BerandaController
             "strip_galeri" => self::stripGaleriBeranda(),
             "beranda_ulasan_csrf" => self::tokenCsrfUlasan(),
             "beranda_ulasan_items" => $cuplikanUlasan,
+            "ulasan_form_error" => self::ambilErrorFormUlasanDariSesi(),
+            "ulasan_form_input_lama" => self::ambilInputLamaUlasanDariSesi(),
         ];
         big_golf_render_halaman($data, BASE_PATH . "/views/beranda/index.php");
     }

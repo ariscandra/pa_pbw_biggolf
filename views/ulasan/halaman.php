@@ -18,6 +18,14 @@ $votePilihan = is_array($data["ulasan_vote_pilihan"] ?? null)
     ? $data["ulasan_vote_pilihan"]
     : [];
 $kirimCsrf = (string) ($data["ulasan_kirim_csrf"] ?? "");
+$ulasanFormError = is_array($data["ulasan_form_error"] ?? null)
+    ? $data["ulasan_form_error"]
+    : [];
+$ulasanFormInputLama = is_array($data["ulasan_form_input_lama"] ?? null)
+    ? $data["ulasan_form_input_lama"]
+    : [];
+$ulasanBukaModal = (bool) ($data["ulasan_buka_modal"] ?? false);
+$kesalahanBasisData = (bool) ($data["ulasan_kesalahan_basis_data"] ?? false);
 $tagPilihan = is_string($filterAktif["tag"] ?? null)
     ? $filterAktif["tag"]
     : null;
@@ -226,7 +234,11 @@ $maksDistribusi = max(
     </div>
 
     <?php if ($items === []): ?>
-      <p class="alert alert-warning mb-0" data-ulasan-animate>Belum ada ulasan berstatus disetujui untuk ditampilkan.</p>
+      <?php if ($kesalahanBasisData): ?>
+        <p class="alert alert-danger mb-0" data-ulasan-animate>Koneksi basis data ulasan sedang bermasalah. Cek kembali konfigurasi host, nama basis data, pengguna, dan kata sandi pada file <code>.env</code>.</p>
+      <?php else: ?>
+        <p class="alert alert-warning mb-0" data-ulasan-animate>Belum ada ulasan berstatus disetujui untuk ditampilkan.</p>
+      <?php endif; ?>
     <?php else: ?>
       <div class="row g-3 g-lg-3">
         <?php foreach ($items as $item): ?>
@@ -396,6 +408,9 @@ $ulasanModalId = "modalTulisUlasanShared";
 $ulasanModalTitleId = "judul-modal-tulis-ulasan-shared";
 $ulasanModalRedirect = "/ulasan";
 $ulasanKirimCsrf = $kirimCsrf;
+$ulasanFormErrorState = $ulasanFormError;
+$ulasanFormInputLamaState = $ulasanFormInputLama;
+$ulasanAutoOpenModal = $ulasanBukaModal;
 require BASE_PATH . "/views/partials/ulasan/modal_tulis.php";
 ?>
 

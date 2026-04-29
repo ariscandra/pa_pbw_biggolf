@@ -1,8 +1,14 @@
 <?php
 declare(strict_types=1);
 require_once BASE_PATH . "/models/UlasanModel.php";
+require_once BASE_PATH . "/lib/InputValidator.php";
 final class UlasanController
 {
+    private const PANJANG_MIN_NAMA = 2;
+    private const PANJANG_MAKS_NAMA = 120;
+    private const PANJANG_MIN_ULASAN = 20;
+    private const PANJANG_MAKS_ULASAN = 1000;
+
     public function tampilDaftar(): void
     {
         $this->pastikan_sesi();
@@ -16,6 +22,7 @@ final class UlasanController
             "avg_rating_harga" => 0.0,
         ];
         $distribusi_bintang = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+        $kesalahan_basis_data = false;
         $aktif_tag = $this->normalisasi_tag($_GET["tag"] ?? null);
         $aktif_sort = $this->normalisasi_sort($_GET["sort"] ?? null);
         $aktif_paket = $this->normalisasi_paket($_GET["paket"] ?? null);
@@ -41,6 +48,7 @@ final class UlasanController
             $ringkasan = $model->ambil_ringkasan_disetujui();
             $distribusi_bintang = $model->ambil_distribusi_bintang_disetujui();
         } catch (Throwable $error) {
+            $kesalahan_basis_data = true;
             error_log(
                 "[UlasanController::tampilDaftar] " . $error->getMessage(),
             );
@@ -58,6 +66,8 @@ final class UlasanController
         $token_vote = bin2hex(random_bytes(16));
         $_SESSION["ulasan_vote_csrf"] = $token_vote;
         $token_kirim = $this->token_csrf_kirim_ulasan();
+        $errorForm = $this->ambil_error_form_ulasan();
+        $inputLama = $this->ambil_input_lama_ulasan();
         big_golf_render_halaman(
             [
                 "judul_jendela" => "Ulasan | Big Golf",
@@ -74,7 +84,11 @@ final class UlasanController
                 ],
                 "ulasan_vote_csrf" => $token_vote,
                 "ulasan_kirim_csrf" => $token_kirim,
+                "ulasan_form_error" => $errorForm,
+                "ulasan_form_input_lama" => $inputLama,
+                "ulasan_buka_modal" => $errorForm !== [] || $inputLama !== [],
                 "ulasan_vote_pilihan" => $pilihan_vote,
+                "ulasan_kesalahan_basis_data" => $kesalahan_basis_data,
             ],
             BASE_PATH . "/views/ulasan/halaman.php",
         );
@@ -93,6 +107,8 @@ final class UlasanController
             !is_string($token_sesi) ||
             !is_string($token_post) ||
             $token_sesi === "" ||
+            !InputValidator::isHexToken($token_sesi) ||
+            !InputValidator::isHexToken($token_post) ||
             !hash_equals($token_sesi, $token_post)
         ) {
             $_SESSION["flash_pesan"] =
@@ -101,9 +117,8 @@ final class UlasanController
             header("Location: /ulasan");
             return;
         }
-        $ulasan_id = is_numeric($_POST["ulasan_id"] ?? null)
-            ? (int) $_POST["ulasan_id"]
-            : 0;
+        $ulasan_id =
+            InputValidator::strictInt($_POST["ulasan_id"] ?? null, 1, PHP_INT_MAX) ?? 0;
         $jenis_vote = is_string($_POST["jenis_vote"] ?? null)
             ? (string) $_POST["jenis_vote"]
             : "";
@@ -189,6 +204,8 @@ final class UlasanController
             !is_string($tokenSesi) ||
             !is_string($tokenPost) ||
             $tokenSesi === "" ||
+            !InputValidator::isHexToken($tokenSesi) ||
+            !InputValidator::isHexToken($tokenPost) ||
             !hash_equals($tokenSesi, $tokenPost)
         ) {
             $_SESSION["flash_pesan"] =
@@ -199,11 +216,11 @@ final class UlasanController
         }
         $namaPengulas = $this->normalisasi_teks_singkat(
             $_POST["nama_pengulas"] ?? null,
-            120,
+            self::PANJANG_MAKS_NAMA,
         );
         $isiUlasan = $this->normalisasi_teks_singkat(
             $_POST["isi_ulasan"] ?? null,
-            2000,
+            self::PANJANG_MAKS_ULASAN,
         );
         $ratingKebersihan = $this->normalisasi_rating_post(
             $_POST["rating_kebersihan"] ?? null,
@@ -223,16 +240,55 @@ final class UlasanController
             $ratingCaddy,
             $ratingHarga,
         ]);
-        if (
-            $namaPengulas === "" ||
-            $isiUlasan === "" ||
-            $ratingKebersihan === null ||
-            $ratingKenyamanan === null ||
-            $ratingCaddy === null ||
-            $ratingHarga === null
-        ) {
+        $errorForm = [];
+        $namaLen = InputValidator::length($namaPengulas);
+        $isiLen = InputValidator::length($isiUlasan);
+        if ($namaPengulas === "") {
+            $errorForm["nama_pengulas"] = "Nama wajib diisi.";
+        } elseif ($namaLen < self::PANJANG_MIN_NAMA) {
+            $errorForm["nama_pengulas"] = "Nama minimal 2 karakter.";
+        } elseif ($namaLen > self::PANJANG_MAKS_NAMA) {
+            $errorForm["nama_pengulas"] = "Nama maksimal 120 karakter.";
+        } elseif (InputValidator::containsEmoji($namaPengulas)) {
+            $errorForm["nama_pengulas"] =
+                "Nama tidak boleh mengandung emoji atau simbol dekoratif.";
+        }
+        if ($isiUlasan === "") {
+            $errorForm["isi_ulasan"] = "Isi ulasan wajib diisi.";
+        } elseif ($isiLen < self::PANJANG_MIN_ULASAN) {
+            $errorForm["isi_ulasan"] = "Isi ulasan minimal 20 karakter.";
+        } elseif ($isiLen > self::PANJANG_MAKS_ULASAN) {
+            $errorForm["isi_ulasan"] = "Isi ulasan maksimal 1000 karakter.";
+        }
+        if ($ratingKebersihan === null) {
+            $errorForm["rating_kebersihan"] =
+                "Pilih rating kebersihan sebelum kirim ulasan.";
+        }
+        if ($ratingKenyamanan === null) {
+            $errorForm["rating_kenyamanan_bay"] =
+                "Pilih rating kenyamanan bay sebelum kirim ulasan.";
+        }
+        if ($ratingCaddy === null) {
+            $errorForm["rating_kualitas_caddy"] =
+                "Pilih rating kualitas caddy sebelum kirim ulasan.";
+        }
+        if ($ratingHarga === null) {
+            $errorForm["rating_harga"] = "Pilih rating harga sebelum kirim ulasan.";
+        }
+        if ($errorForm !== []) {
+            $this->simpan_state_form_ulasan(
+                $errorForm,
+                [
+                    "nama_pengulas" => $namaPengulas,
+                    "isi_ulasan" => $isiUlasan,
+                    "rating_kebersihan" => $ratingKebersihan,
+                    "rating_kenyamanan_bay" => $ratingKenyamanan,
+                    "rating_kualitas_caddy" => $ratingCaddy,
+                    "rating_harga" => $ratingHarga,
+                ],
+            );
             $_SESSION["flash_pesan"] =
-                "Ulasan belum bisa dikirim. Lengkapi nama, isi, dan semua rating aspek (1-5 bintang).";
+                "Ulasan belum bisa dikirim. Periksa kembali field yang ditandai.";
             $_SESSION["flash_jenis"] = "error";
             header("Location: " . $redirectTujuan);
             return;
@@ -263,12 +319,24 @@ final class UlasanController
             $_SESSION["flash_pesan"] =
                 "Terima kasih. Ulasan Anda tersimpan dan menunggu moderasi admin.";
             $_SESSION["flash_jenis"] = "sukses";
+            $this->hapus_state_form_ulasan();
             header("Location: " . $redirectTujuan);
         } catch (Throwable $error) {
             error_log("[UlasanController::simpanBaru] " . $error->getMessage());
             $_SESSION["flash_pesan"] =
                 "Ulasan belum dapat dikirim. Periksa kembali data Anda.";
             $_SESSION["flash_jenis"] = "error";
+            $this->simpan_state_form_ulasan(
+                ["form_umum" => "Terjadi kendala saat menyimpan ulasan."],
+                [
+                    "nama_pengulas" => $namaPengulas,
+                    "isi_ulasan" => $isiUlasan,
+                    "rating_kebersihan" => $ratingKebersihan,
+                    "rating_kenyamanan_bay" => $ratingKenyamanan,
+                    "rating_kualitas_caddy" => $ratingCaddy,
+                    "rating_harga" => $ratingHarga,
+                ],
+            );
             header("Location: " . $redirectTujuan);
         }
     }
@@ -349,14 +417,85 @@ final class UlasanController
     }
     private function normalisasi_teks_singkat(mixed $nilai, int $maks): string
     {
-        if (!is_string($nilai)) {
-            return "";
-        }
-        $hasil = trim(preg_replace("/\s+/u", " ", $nilai) ?? "");
-        if ($hasil === "" || strlen($hasil) > $maks) {
+        unset($maks);
+        $hasil = InputValidator::normalizeText($nilai);
+        if ($hasil === "") {
             return "";
         }
         return $hasil;
+    }
+
+    public static function ambil_error_form_ulasan_dari_sesi(): array
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return [];
+        }
+        $error = $_SESSION["ulasan_form_error"] ?? [];
+        unset($_SESSION["ulasan_form_error"]);
+        if (!is_array($error)) {
+            return [];
+        }
+        $hasil = [];
+        foreach ($error as $kunci => $pesan) {
+            if (!is_string($kunci) || !is_string($pesan)) {
+                continue;
+            }
+            $hasil[$kunci] = $pesan;
+        }
+        return $hasil;
+    }
+
+    public static function ambil_input_lama_ulasan_dari_sesi(): array
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return [];
+        }
+        $input = $_SESSION["ulasan_form_input_lama"] ?? [];
+        unset($_SESSION["ulasan_form_input_lama"]);
+        if (!is_array($input)) {
+            return [];
+        }
+        $hasil = [];
+        $allowed = [
+            "nama_pengulas",
+            "isi_ulasan",
+            "rating_kebersihan",
+            "rating_kenyamanan_bay",
+            "rating_kualitas_caddy",
+            "rating_harga",
+        ];
+        foreach ($allowed as $kunci) {
+            $nilai = $input[$kunci] ?? null;
+            if (is_string($nilai)) {
+                $hasil[$kunci] = $nilai;
+                continue;
+            }
+            if (is_int($nilai) && $nilai >= 1 && $nilai <= 5) {
+                $hasil[$kunci] = (string) $nilai;
+            }
+        }
+        return $hasil;
+    }
+
+    private function ambil_error_form_ulasan(): array
+    {
+        return self::ambil_error_form_ulasan_dari_sesi();
+    }
+
+    private function ambil_input_lama_ulasan(): array
+    {
+        return self::ambil_input_lama_ulasan_dari_sesi();
+    }
+
+    private function simpan_state_form_ulasan(array $error, array $input): void
+    {
+        $_SESSION["ulasan_form_error"] = $error;
+        $_SESSION["ulasan_form_input_lama"] = $input;
+    }
+
+    private function hapus_state_form_ulasan(): void
+    {
+        unset($_SESSION["ulasan_form_error"], $_SESSION["ulasan_form_input_lama"]);
     }
     private function token_csrf_kirim_ulasan(): string
     {
@@ -370,14 +509,7 @@ final class UlasanController
     }
     private function normalisasi_rating_post(mixed $nilai): ?int
     {
-        if (!is_numeric($nilai)) {
-            return null;
-        }
-        $rating = (int) $nilai;
-        if ($rating < 1 || $rating > 5) {
-            return null;
-        }
-        return $rating;
+        return InputValidator::strictInt($nilai, 1, 5);
     }
     private function hitung_rating_total_dari_aspek(array $nilai): int
     {

@@ -66,6 +66,15 @@
       submitButton.disabled = !canSubmit;
     }
 
+    function syncFromInputValues() {
+      ratingGroups.forEach(function (entry) {
+        var value = Number(entry.input.value || "0");
+        syncStars(entry.group, value);
+        setGroupInvalidState(entry.group, !isRatingComplete(entry.input));
+      });
+      syncSubmitState();
+    }
+
     modalRoot
       .querySelectorAll("[data-bintang-group]")
       .forEach(function (group) {
@@ -118,13 +127,7 @@
       );
       var defaultRedirect = redirectInput ? redirectInput.defaultValue : "";
       form.reset();
-      modalRoot
-        .querySelectorAll("[data-bintang-group]")
-        .forEach(function (group) {
-          syncStars(group, 0);
-          setGroupInvalidState(group, false);
-        });
-      syncSubmitState();
+      syncFromInputValues();
 
       if (redirectInput && trigger && trigger.getAttribute) {
         var redirect = trigger.getAttribute("data-ulasan-redirect");
@@ -133,11 +136,19 @@
       }
     });
 
-    syncSubmitState();
+    syncFromInputValues();
   }
 
   document.querySelectorAll(".ulasan-modal-tema").forEach(function (modalRoot) {
     initModal(modalRoot);
+  });
+
+  document.querySelectorAll(".ulasan-modal-tema").forEach(function (modalRoot) {
+    if (modalRoot.getAttribute("data-ulasan-modal-auto-open") !== "true") {
+      return;
+    }
+    var instance = bootstrap.Modal.getOrCreateInstance(modalRoot);
+    instance.show();
   });
 
   document.addEventListener("click", function (event) {

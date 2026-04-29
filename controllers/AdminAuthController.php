@@ -2,11 +2,17 @@
 declare(strict_types=1);
 require_once BASE_PATH . "/models/AdminPenggunaModel.php";
 require_once BASE_PATH . "/models/UlasanModel.php";
+require_once BASE_PATH . "/lib/InputValidator.php";
 final class AdminAuthController
 {
     private const IDLE_TIMEOUT_DETIK = 2700;
     private const LOGIN_MAKS_GAGAL = 6;
     private const LOGIN_JEDA_DETIK = 180;
+    private const OPSI_STATUS_ULASAN = [
+        "menunggu",
+        "disetujui",
+        "disembunyikan",
+    ];
     public function tampil_form_login(): void
     {
         big_golf_mulai_session_aman();
@@ -46,6 +52,8 @@ final class AdminAuthController
             !is_string($tokenSesi) ||
             !is_string($tokenPost) ||
             $tokenSesi === "" ||
+            !InputValidator::isHexToken($tokenSesi) ||
+            !InputValidator::isHexToken($tokenPost) ||
             !hash_equals($tokenSesi, $tokenPost)
         ) {
             $_SESSION["flash_pesan"] =
@@ -62,6 +70,21 @@ final class AdminAuthController
         if ($username === "" || $password === "") {
             $this->catat_gagal_login();
             $_SESSION["flash_pesan"] = "Username dan password wajib diisi.";
+            $_SESSION["flash_jenis"] = "error";
+            big_golf_redirect_ke("/login.php");
+        }
+        if (!InputValidator::isAllowedUsername($username)) {
+            $this->catat_gagal_login();
+            $_SESSION["flash_pesan"] =
+                "Format username tidak valid.";
+            $_SESSION["flash_jenis"] = "error";
+            big_golf_redirect_ke("/login.php");
+        }
+        $panjangPassword = InputValidator::length($password);
+        if ($panjangPassword > 255) {
+            $this->catat_gagal_login();
+            $_SESSION["flash_pesan"] =
+                "Password maksimal 255 karakter.";
             $_SESSION["flash_jenis"] = "error";
             big_golf_redirect_ke("/login.php");
         }
@@ -170,25 +193,22 @@ final class AdminAuthController
     {
         big_golf_mulai_session_aman();
         $this->validasi_post_moderasi();
-        $ulasanId = is_numeric($_POST["ulasan_id"] ?? null)
-            ? (int) $_POST["ulasan_id"]
-            : 0;
+        $ulasanId =
+            InputValidator::strictInt($_POST["ulasan_id"] ?? null, 1, PHP_INT_MAX) ?? 0;
         $statusEkspektasi = is_string($_POST["expected_status"] ?? null)
             ? trim((string) $_POST["expected_status"])
             : "";
         $isi = is_string($_POST["isi_ulasan"] ?? null)
             ? (string) $_POST["isi_ulasan"]
             : "";
-        $rating = is_numeric($_POST["rating_total"] ?? null)
-            ? (int) $_POST["rating_total"]
-            : 0;
+        $rating = InputValidator::strictInt(
+            $_POST["rating_total"] ?? null,
+            1,
+            5,
+        ) ?? 0;
         if (
             $ulasanId < 1 ||
-            !in_array(
-                $statusEkspektasi,
-                ["menunggu", "disetujui", "disembunyikan"],
-                true,
-            )
+            !in_array($statusEkspektasi, self::OPSI_STATUS_ULASAN, true)
         ) {
             $this->rotasi_csrf_moderasi();
             $_SESSION["flash_pesan"] = "Permintaan edit ulasan tidak valid.";
@@ -243,19 +263,14 @@ final class AdminAuthController
     {
         big_golf_mulai_session_aman();
         $this->validasi_post_moderasi();
-        $ulasanId = is_numeric($_POST["ulasan_id"] ?? null)
-            ? (int) $_POST["ulasan_id"]
-            : 0;
+        $ulasanId =
+            InputValidator::strictInt($_POST["ulasan_id"] ?? null, 1, PHP_INT_MAX) ?? 0;
         $statusEkspektasi = is_string($_POST["expected_status"] ?? null)
             ? trim((string) $_POST["expected_status"])
             : "";
         if (
             $ulasanId < 1 ||
-            !in_array(
-                $statusEkspektasi,
-                ["menunggu", "disetujui", "disembunyikan"],
-                true,
-            )
+            !in_array($statusEkspektasi, self::OPSI_STATUS_ULASAN, true)
         ) {
             $this->rotasi_csrf_moderasi();
             $_SESSION["flash_pesan"] = "Permintaan hapus ulasan tidak valid.";
@@ -388,6 +403,8 @@ final class AdminAuthController
             !is_string($tokenSesi) ||
             !is_string($tokenPost) ||
             $tokenSesi === "" ||
+            !InputValidator::isHexToken($tokenSesi) ||
+            !InputValidator::isHexToken($tokenPost) ||
             !hash_equals($tokenSesi, $tokenPost)
         ) {
             $this->rotasi_csrf_moderasi();
@@ -416,6 +433,8 @@ final class AdminAuthController
             !is_string($tokenSesi) ||
             !is_string($tokenPost) ||
             $tokenSesi === "" ||
+            !InputValidator::isHexToken($tokenSesi) ||
+            !InputValidator::isHexToken($tokenPost) ||
             !hash_equals($tokenSesi, $tokenPost)
         ) {
             $_SESSION["flash_pesan"] = "Permintaan logout tidak valid.";
@@ -427,18 +446,13 @@ final class AdminAuthController
     {
         big_golf_mulai_session_aman();
         $this->validasi_post_moderasi();
-        $ulasanId = is_numeric($_POST["ulasan_id"] ?? null)
-            ? (int) $_POST["ulasan_id"]
-            : 0;
+        $ulasanId =
+            InputValidator::strictInt($_POST["ulasan_id"] ?? null, 1, PHP_INT_MAX) ?? 0;
         $statusEkspektasi = is_string($_POST["expected_status"] ?? null)
             ? trim((string) $_POST["expected_status"])
             : "";
         if (
-            !in_array(
-                $statusEkspektasi,
-                ["menunggu", "disetujui", "disembunyikan"],
-                true,
-            )
+            !in_array($statusEkspektasi, self::OPSI_STATUS_ULASAN, true)
         ) {
             $this->rotasi_csrf_moderasi();
             $_SESSION["flash_pesan"] =
