@@ -47,7 +47,10 @@ Dalam konteks instruksi proyek PBW, komponen *detail wisata* direalisasikan mela
 Jika Anda ingin melihat pengalaman lengkapnya secara langsung, kunjungi website resmi Big Golf di:
 
 <p align="center">
-  <a href="https://big-golf.site"><strong>https://big-golf.site</strong></a>
+  <a href="https://big-golf.site">
+    <img src="public/assets/img/logo/logo_navbar.png" alt="Logo Big Golf" height="36" />
+    <img src="https://img.shields.io/badge/Kunjungi%20Website-big--golf.site-1f6f4a?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Kunjungi website Big Golf di big-golf.site" />
+  </a>
 </p>
 
 Website ini dirancang agar pengunjung dapat memahami layanan Big Golf dengan cepat melalui alur yang ringkas: mulai dari pengenalan profil, fasilitas dan galeri, hingga lokasi-kontak serta ulasan pengunjung. Untuk pembaca repositori, kunjungan langsung ke situs akan memberi gambaran paling jelas tentang kualitas implementasi antarmuka, struktur informasi, dan pengalaman pengguna yang dibangun dalam proyek ini.
